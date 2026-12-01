@@ -72,6 +72,16 @@ def correct_design_pins(design: dict) -> dict:
     if not fix_chips:
         return design
 
+    # 引脚占用表：某 (ref, pin) 原本已属于哪些网络。
+    # 展开电源/信号脚时必须避开已被其它网络占用的脚，否则会把同一引脚
+    # 同时塞进两个网络（跨网络重复引脚 = 短路），自检 A 项会 FAIL。
+    occupied = {}
+    for net in nets:
+        net_name = net.get("name")
+        for node in net.get("nodes", []):
+            key = (node.get("ref"), str(node.get("pin")))
+            occupied.setdefault(key, set()).add(net_name)
+
     for net in nets:
         name = (net.get("name") or "").strip().upper()
         sig = ALIASES.get(name)
@@ -88,6 +98,10 @@ def correct_design_pins(design: dict) -> dict:
         new_nodes = list(keep)
         for ref, pins in expand.items():
             for p in sorted(pins, key=lambda x: int(x)):
+                # 该脚已在别的网络里承担功能（如 U1.3=UART_RX），
+                # 不再强行并入本网络，避免人为短路。
+                if any(other != net.get("name") for other in occupied.get((ref, str(p)), set())):
+                    continue
                 new_nodes.append({"ref": ref, "pin": str(p)})
         net["nodes"] = new_nodes
     return design
