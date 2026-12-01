@@ -174,10 +174,14 @@ def _insert_series(comps, nets, spec, target, side, value):
 
 def _add(design, instruction):
     comps, nets = design["components"], design.setdefault("nets", [])
-    m = re.search(r"(?:再加|添加|增加|加)\s*(.*)", instruction)
+    # 命中「让/给X串联一个Y」时，去掉前缀冗余词，保留目标位号+串联+元件类型
+    m = re.search(r"(?:再加|添加|增加|加|让|给|在|串联|串接|串上)\s*(.*)", instruction)
     if not m:
-        return "未识别添加指令，可以说“再加一个 10k 电阻”或“增加 2 个 LED”"
+        return "未识别添加指令，可以说“再加一个 10k 电阻”或“让 F1 串联一个 10k 电阻”"
     rest = m.group(1)
+    # "在1POWER INPUT中让F1串联..." -> "F1串联..."
+    rest = re.sub(r"^.*?中\s*(?=让|给|串联|[A-Za-z]{1,3}\d+\s*串联)", "", rest)
+    rest = re.sub(r"^(?:让|给)\s*", "", rest)
     spec = _match_type(rest)
     if not spec:
         return "没认出要添加的元件类型，支持：LED / 电阻 / 电容 / 按钮 / 晶振 / 蜂鸣器 / 电池"
@@ -185,9 +189,12 @@ def _add(design, instruction):
     count = min(_parse_count(rest), 6)
 
     # 拓扑指令：跟某元件串联 + 放在其左/右侧。优先处理，避免被当成普通加元件。
-    sm = re.search(r"(?:跟|与|和|同)\s*([A-Za-z]{1,3}\d+)\s*串联|串联\s*(?:到|在|于)?\s*([A-Za-z]{1,3}\d+)", rest)
+    sm = re.search(
+        r"(?:跟|与|和|同)\s*([A-Za-z]{1,3}\d+)\s*串联"          # 跟R2串联
+        r"|([A-Za-z]{1,3}\d+)\s*(?:上)?\s*串联"                  # F1串联 / F1上串联
+        r"|串联\s*(?:到|在|于)?\s*([A-Za-z]{1,3}\d+)", rest)     # 串联到R2
     if sm:
-        target = sm.group(1) or sm.group(2)
+        target = sm.group(1) or sm.group(2) or sm.group(3)
         side = "R" if re.search(r"(?:右边|右侧|后面|后方|下游)", rest) else "L"
         vm2 = re.search(r"(\d+(?:\.\d+)?\s*(?:k|K|M|nF|uF|pF|MHz|Ω))\b", rest)
         value = vm2.group(1) if vm2 else default_val
@@ -240,8 +247,8 @@ def local_refine(design: dict, instruction: str):
         note = _delete(design, text)
     elif any(k in text for k in ("改成", "改为", "换成", "设置为")):
         note = _change(design, text)
-    elif any(k in text for k in ("加", "增加", "添加")):
+    elif any(k in text for k in ("加", "增加", "添加", "串联", "串接", "串上")):
         note = _add(design, text)
     else:
-        note = "未识别指令，可以说：再加一个 10k 电阻 / 把 LED 换成绿色 / 去掉按钮"
+        note = "未识别指令，可以说：再加一个 10k 电阻 / 把 LED 换成绿色 / 让 F1 串联一个 10k 电阻 / 去掉按钮"
     return design, note
