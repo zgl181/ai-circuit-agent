@@ -2,14 +2,14 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ============================================
-echo   AI Agent 电路板设计 · 六项一键自检
+echo   AI Circuit Agent - 6-Check Verification
 echo ============================================
 echo.
-echo 正在校验：网表 / ERC / 排版几何 / 导线穿模 / PCB-DRC / 电源语义
+echo Checking: Netlist / ERC / Geometry / Wire Crossing / PCB-DRC / Power Semantics
 echo.
 .venv\Scripts\python.exe scripts\verify_schematic.py
 echo.
 echo ============================================
-echo   录制演示：结果停留在此页，按任意键关闭
+echo   Recording: leave this screen visible, press any key to close
 echo ============================================
 pause >nul
