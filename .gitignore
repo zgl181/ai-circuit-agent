@@ -35,6 +35,18 @@ output/
 
 # ===== 答辩 PPT 渲染验收临时图（正式交付见 答辩PPT/答辩PPT.pptx）=====
 答辩PPT/render/
+答辩PPT/render_blackgold/
+答辩PPT/render_navy/
+答辩PPT/render_user/
+
+# ===== 答辩 PPT 废配色试验版（不入库；正式=答辩PPT.pptx，美化=答辩PPT_美化版.pptx）=====
+答辩PPT/答辩PPT_黑金版.pptx
+答辩PPT/答辩PPT_深蓝金版.pptx
+答辩PPT/答辩PPT_蓝白原版备份.pptx
+答辩PPT/答辩PPT_修复版蓝白备份.pptx
+
+# ===== 交付打包目录（含 207MB 视频，仅本地交付用，不入库）=====
+答辩交付包/
 
 # ===== 编辑器/系统文件 =====
 .DS_Store
